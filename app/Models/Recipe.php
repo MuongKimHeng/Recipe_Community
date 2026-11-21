@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -27,6 +28,24 @@ class Recipe extends Model
         return [
             'servings' => 'integer',
         ];
+    }
+
+    /** Adds ratings_count and ratings_avg_score columns to the query. */
+    public function scopeWithRatingStats(Builder $query): void
+    {
+        $query->withCount('ratings')->withAvg('ratings', 'score');
+    }
+
+    /** Everything a recipe card needs, loaded in a fixed number of queries (no N+1). */
+    public function scopeForCards(Builder $query): void
+    {
+        $query->with(['category', 'user:id,name', 'tags', 'images'])->withRatingStats();
+    }
+
+    /** URL of the first image, or null when the recipe has none. */
+    public function coverUrl(): ?string
+    {
+        return $this->images->first()?->url();
     }
 
     /** The author of the recipe. */
