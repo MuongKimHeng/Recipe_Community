@@ -32,4 +32,10 @@ class RecipePolicy
     {
         return (int) $user->id === (int) $recipe->user_id;
     }
+
+    /** Authors may not rate their own recipe (it would inflate their average). */
+    public function rate(User $user, Recipe $recipe): bool
+    {
+        return (int) $user->id !== (int) $recipe->user_id;
+    }
 }
