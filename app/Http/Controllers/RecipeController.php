@@ -11,6 +11,7 @@ use App\Models\Recipe;
 use App\Models\Tag;
 use App\Services\RecipeService;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 class RecipeController extends Controller
@@ -35,7 +36,7 @@ class RecipeController extends Controller
         ] + $this->formOptions());
     }
 
-    public function show(Recipe $recipe): View
+    public function show(Request $request, Recipe $recipe): View
     {
         $recipe->load([
             'user',
@@ -45,9 +46,20 @@ class RecipeController extends Controller
             'steps',
             'images',
             'comments' => fn ($query) => $query->with('user')->latest(),
-        ])->loadCount('ratings')->loadAvg('ratings', 'score');
+        ])->loadCount(['ratings', 'favoritedBy'])->loadAvg('ratings', 'score');
 
-        return view('recipes.show', ['recipe' => $recipe]);
+        // The show page is public, so the user may be a guest (null).
+        $user = $request->user();
+
+        return view('recipes.show', [
+            'recipe' => $recipe,
+            'userScore' => $user
+                ? $recipe->ratings()->where('user_id', $user->id)->value('score')
+                : null,
+            'isFavorite' => $user
+                ? $user->favoriteRecipes()->where('recipes.id', $recipe->id)->exists()
+                : false,
+        ]);
     }
 
     public function create(): View
