@@ -1,19 +1,10 @@
 <?php
 
-namespace App\Http\Controllers;
-
-use Illuminate\Http\Request;
-
-class RecipeController extends Controller
-{
-    //
-}
-<?php
-
 declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\RecipeFilterRequest;
 use App\Http\Requests\RecipeRequest;
 use App\Models\Category;
 use App\Models\Recipe;
@@ -24,16 +15,24 @@ use Illuminate\View\View;
 
 class RecipeController extends Controller
 {
-    public function index(): View
+    public function index(RecipeFilterRequest $request): View
     {
+        $filters = $request->filters();
+
         $recipes = Recipe::query()
             ->forCards()
+            ->filter($filters)
             ->latest()
             ->latest('id')
             ->paginate(12)
-            ->withQueryString();
+            ->withQueryString(); // page links keep ?q=...&category=...
 
-        return view('recipes.index', ['recipes' => $recipes]);
+        return view('recipes.index', [
+            'recipes' => $recipes,
+            'filters' => $filters,
+            'selectedTags' => array_map('intval', $filters['tags'] ?? []),
+            'hasFilters' => array_filter($filters, fn (mixed $value): bool => filled($value)) !== [],
+        ] + $this->formOptions());
     }
 
     public function show(Recipe $recipe): View
@@ -65,7 +64,7 @@ class RecipeController extends Controller
 
     public function edit(Recipe $recipe): View
     {
-        $recipe->load(['ingredients', 'steps', 'tags']);
+        $recipe->load(['ingredients', 'steps', 'tags', 'images']);
 
         return view('recipes.edit', ['recipe' => $recipe] + $this->formOptions());
     }
