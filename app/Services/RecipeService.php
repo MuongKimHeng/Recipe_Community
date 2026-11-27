@@ -19,26 +19,38 @@ final class RecipeService
 {
     private const RECIPE_FIELDS = ['category_id', 'title', 'description', 'servings'];
 
+    public function __construct(private readonly RecipeImageService $images)
+    {
+    }
+
     /** @param array<string, mixed> $data validated request data */
     public function create(User $author, array $data): Recipe
     {
-        return DB::transaction(function () use ($author, $data): Recipe {
+        $recipe = DB::transaction(function () use ($author, $data): Recipe {
             $recipe = $author->recipes()->create(Arr::only($data, self::RECIPE_FIELDS));
             $this->syncChildren($recipe, $data);
 
             return $recipe;
         });
+
+        // Files are written after the transaction has committed.
+        $this->images->store($recipe, $data['images'] ?? []);
+
+        return $recipe;
     }
 
     /** @param array<string, mixed> $data validated request data */
     public function update(Recipe $recipe, array $data): Recipe
     {
-        return DB::transaction(function () use ($recipe, $data): Recipe {
+        DB::transaction(function () use ($recipe, $data): void {
             $recipe->update(Arr::only($data, self::RECIPE_FIELDS));
             $this->syncChildren($recipe, $data);
-
-            return $recipe;
         });
+
+        $this->images->remove($recipe, array_map('intval', $data['remove_images'] ?? []));
+        $this->images->store($recipe, $data['images'] ?? []);
+
+        return $recipe;
     }
 
     public function delete(Recipe $recipe): void
