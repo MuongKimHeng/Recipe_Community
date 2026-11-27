@@ -3,6 +3,10 @@
 @section('title', $recipe->title)
 
 @section('content')
+@php
+    $average = $recipe->ratings_count > 0 ? number_format((float) $recipe->ratings_avg_score, 1) : null;
+@endphp
+
 <div class="row g-4">
     <div class="col-lg-8">
         <div class="d-flex justify-content-between align-items-start mb-2">
@@ -37,14 +41,57 @@
             @endforeach
         </div>
 
-        <div class="mb-3">
-            @if ($recipe->ratings_count > 0)
-                <span class="star">&#9733;</span>
-                <strong>{{ number_format((float) $recipe->ratings_avg_score, 1) }}</strong> / 5
-                <span class="text-muted">({{ $recipe->ratings_count }} {{ $recipe->ratings_count === 1 ? 'rating' : 'ratings' }})</span>
-            @else
-                <span class="text-muted">No ratings yet</span>
-            @endif
+        {{-- Rating + favorite (updated by public/js/recipe-ajax.js without reloading) --}}
+        <div class="card shadow-sm mb-4">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                    <div id="rating-widget"
+                         data-url="{{ route('ratings.store', $recipe) }}"
+                         data-user-score="{{ $userScore ?? 0 }}">
+                        <div id="rating-summary" class="mb-1">
+                            @if ($average !== null)
+                                <span class="star">&#9733;</span> {{ $average }} / 5
+                                ({{ $recipe->ratings_count }} {{ $recipe->ratings_count === 1 ? 'rating' : 'ratings' }})
+                            @else
+                                No ratings yet
+                            @endif
+                        </div>
+
+                        <div role="group" aria-label="Rate this recipe">
+                            @for ($i = 1; $i <= 5; $i++)
+                                <button type="button" class="star-btn" data-score="{{ $i }}"
+                                        aria-label="Rate {{ $i }} out of 5">&#9733;</button>
+                            @endfor
+                        </div>
+
+                        <div id="user-rating-text" class="small text-muted">
+                            @auth
+                                @if ($userScore)
+                                    Your rating: {{ $userScore }} / 5
+                                @else
+                                    Click a star to rate this recipe.
+                                @endif
+                            @else
+                                <a href="{{ route('login') }}">Log in</a> to rate this recipe.
+                            @endauth
+                        </div>
+                    </div>
+
+                    <div>
+                        <button type="button" id="favorite-btn"
+                                data-url="{{ route('favorites.toggle', $recipe) }}"
+                                data-favorited="{{ $isFavorite ? '1' : '0' }}"
+                                aria-pressed="{{ $isFavorite ? 'true' : 'false' }}"
+                                class="btn {{ $isFavorite ? 'btn-danger' : 'btn-outline-danger' }}">
+                            <span id="favorite-icon">{{ $isFavorite ? "\u{2665}" : "\u{2661}" }}</span>
+                            Favorite
+                            <span id="favorite-count" class="badge text-bg-light">{{ $recipe->favorited_by_count }}</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="ajax-feedback" class="alert d-none mt-3 mb-0" role="status"></div>
+            </div>
         </div>
 
         @if ($recipe->images->isNotEmpty())
@@ -66,13 +113,43 @@
             @endforeach
         </ol>
 
-        <h2 class="h4">Comments ({{ $recipe->comments->count() }})</h2>
+        <h2 class="h4" id="comments">Comments ({{ $recipe->comments->count() }})</h2>
+
+        @auth
+            <form method="POST" action="{{ route('comments.store', $recipe) }}" class="mb-3" novalidate>
+                @csrf
+                <textarea name="body" rows="3" placeholder="Write a comment..." aria-label="Comment"
+                          @if ($errors->has('body')) autofocus @endif
+                          class="form-control @error('body') is-invalid @enderror">{{ old('body') }}</textarea>
+                @error('body')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                <button type="submit" class="btn btn-primary btn-sm mt-2">Post comment</button>
+            </form>
+        @else
+            <p class="text-muted"><a href="{{ route('login') }}">Log in</a> to leave a comment.</p>
+        @endauth
+
         @forelse ($recipe->comments as $comment)
             <div class="card mb-2">
                 <div class="card-body py-2">
                     <strong>{{ $comment->user->name }}</strong>
                     <small class="text-muted">{{ $comment->created_at->diffForHumans() }}</small>
-                    <p class="mb-0" style="white-space: pre-line">{{ $comment->body }}</p>
+                    <p class="mb-1" style="white-space: pre-line">{{ $comment->body }}</p>
+
+                    @canany(['update', 'delete'], $comment)
+                        <div class="d-flex gap-2">
+                            @can('update', $comment)
+                                <a href="{{ route('comments.edit', $comment) }}" class="btn btn-outline-primary btn-sm py-0">Edit</a>
+                            @endcan
+                            @can('delete', $comment)
+                                <form method="POST" action="{{ route('comments.destroy', $comment) }}"
+                                      onsubmit="return confirm('Delete this comment?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-outline-danger btn-sm py-0">Delete</button>
+                                </form>
+                            @endcan
+                        </div>
+                    @endcanany
                 </div>
             </div>
         @empty
@@ -95,3 +172,7 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+    <script src="{{ asset('js/recipe-ajax.js') }}"></script>
+@endpush
