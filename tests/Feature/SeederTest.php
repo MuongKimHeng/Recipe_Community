@@ -38,7 +38,6 @@ class SeederTest extends TestCase
 
         // Every seeded recipe is complete.
         $this->assertSame(0, Recipe::query()->doesntHave('ingredients')->count());
-        $this->assertSame(0, Recipe::query()->doesntHave('steps')->count());
         $this->assertSame(0, Recipe::query()->doesntHave('images')->count());
         $this->assertSame(0, Recipe::query()->doesntHave('tags')->count());
     }

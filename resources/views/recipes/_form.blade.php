@@ -5,13 +5,9 @@
     $ingredientRows = old('ingredients', $currentRecipe
         ? $currentRecipe->ingredients->map(fn ($i): array => ['name' => $i->name, 'quantity' => $i->quantity, 'unit' => $i->unit])->all()
         : []);
-    $stepRows = old('steps', $currentRecipe ? $currentRecipe->steps->pluck('body')->all() : []);
 
     if (! is_array($ingredientRows) || $ingredientRows === []) {
         $ingredientRows = [['name' => '', 'quantity' => '', 'unit' => '']];
-    }
-    if (! is_array($stepRows) || $stepRows === []) {
-        $stepRows = [''];
     }
 
     $selectedTags = collect((array) old('tags', $currentRecipe ? $currentRecipe->tags->pluck('id')->all() : []))
@@ -101,26 +97,6 @@
 
         <template id="ingredient-template">
             @include('recipes.partials.ingredient-row', ['index' => '__INDEX__', 'row' => []])
-        </template>
-    </div>
-</div>
-
-<div class="card shadow-sm mb-4">
-    <div class="card-header d-flex justify-content-between align-items-center">
-        <span>Preparation steps</span>
-        <button type="button" id="add-step" class="btn btn-sm btn-outline-primary">+ Add step</button>
-    </div>
-    <div class="card-body">
-        @error('steps')<div class="text-danger small mb-2">{{ $message }}</div>@enderror
-
-        <div id="step-rows">
-            @foreach ($stepRows as $index => $body)
-                @include('recipes.partials.step-row', ['index' => $index, 'body' => $body])
-            @endforeach
-        </div>
-
-        <template id="step-template">
-            @include('recipes.partials.step-row', ['index' => '__INDEX__', 'body' => ''])
         </template>
     </div>
 </div>

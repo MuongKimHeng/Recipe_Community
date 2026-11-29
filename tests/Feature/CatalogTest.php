@@ -8,7 +8,6 @@ use App\Models\Category;
 use App\Models\Ingredient;
 use App\Models\Rating;
 use App\Models\Recipe;
-use App\Models\RecipeStep;
 use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -34,13 +33,11 @@ class CatalogTest extends TestCase
     {
         $recipe = Recipe::factory()->create(['title' => 'Golden Rice']);
         Ingredient::factory()->create(['recipe_id' => $recipe->id, 'name' => 'saffron threads']);
-        RecipeStep::factory()->create(['recipe_id' => $recipe->id, 'body' => 'Stir gently.']);
 
         $this->get(route('recipes.show', $recipe))
             ->assertOk()
             ->assertSee('Golden Rice')
             ->assertSee('saffron threads')
-            ->assertSee('Stir gently.')
             ->assertSee('Log in');
     }
 

@@ -29,11 +29,9 @@ class RecipeRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $ingredients = $this->input('ingredients');
-        $steps = $this->input('steps');
 
         $this->merge([
             'ingredients' => is_array($ingredients) ? $this->withoutBlankIngredientRows($ingredients) : $ingredients,
-            'steps' => is_array($steps) ? $this->withoutBlankSteps($steps) : $steps,
         ]);
     }
 
@@ -53,9 +51,6 @@ class RecipeRequest extends FormRequest
             'ingredients.*.name' => ['required', 'string', 'max:120'],
             'ingredients.*.quantity' => ['required', 'string', 'max:50'],
             'ingredients.*.unit' => ['nullable', 'string', 'max:30'],
-
-            'steps' => ['required', 'array', 'min:1', 'max:50'],
-            'steps.*' => ['required', 'string', 'max:2000'],
 
             // New uploads: every file must be a real image of an allowed type, max 2 MB (2048 KB).
             'images' => ['nullable', 'array', 'max:'.self::MAX_IMAGES],
@@ -77,8 +72,6 @@ class RecipeRequest extends FormRequest
             'ingredients.*.name' => 'ingredient name',
             'ingredients.*.quantity' => 'ingredient quantity',
             'ingredients.*.unit' => 'ingredient unit',
-            'steps' => 'preparation steps',
-            'steps.*' => 'step',
             'images' => 'images',
             'images.*' => 'image',
         ];
@@ -155,13 +148,10 @@ class RecipeRequest extends FormRequest
     }
 
     /**
-     * @param  array<int|string, mixed>  $steps
+     * @param  array<int|string, mixed>  
      * @return array<int, mixed>
      */
-    private function withoutBlankSteps(array $steps): array
-    {
-        return array_values(array_filter($steps, fn (mixed $step): bool => ! $this->isBlank($step)));
-    }
+
 
     private function isBlank(mixed $value): bool
     {

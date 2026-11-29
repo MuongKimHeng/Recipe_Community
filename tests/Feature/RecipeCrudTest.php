@@ -23,7 +23,7 @@ class RecipeCrudTest extends TestCase
 
         $this->actingAs($user)
             ->post(route('recipes.store'), [])
-            ->assertSessionHasErrors(['title', 'description', 'servings', 'category_id', 'ingredients', 'steps']);
+            ->assertSessionHasErrors(['title', 'description', 'servings', 'category_id', 'ingredients']);
 
         $this->assertDatabaseCount('recipes', 0);
     }
@@ -36,13 +36,12 @@ class RecipeCrudTest extends TestCase
             'servings' => 0,
             'category_id' => 99999,
             'tags' => [99999],
-            'ingredients' => [['name' => 'Flour', 'quantity' => '']], // quantity missing
-            'steps' => [str_repeat('x', 2001)],                        // too long
+            'ingredients' => [['name' => 'Flour', 'quantity' => '']], // quantity missing                       // too long
         ]);
 
         $this->actingAs($user)
             ->post(route('recipes.store'), $data)
-            ->assertSessionHasErrors(['servings', 'category_id', 'tags.0', 'ingredients.0.quantity', 'steps.0']);
+            ->assertSessionHasErrors(['servings', 'category_id', 'tags.0', 'ingredients.0.quantity',]);
 
         $this->assertDatabaseCount('recipes', 0);
     }
@@ -60,7 +59,6 @@ class RecipeCrudTest extends TestCase
                 ['name' => 'Lemon', 'quantity' => '1', 'unit' => ''],
                 ['name' => '', 'quantity' => '', 'unit' => ''],
             ],
-            'steps' => ['Boil the pasta.', 'Add the lemon.', ''],
         ]);
 
         $response = $this->actingAs($user)->post(route('recipes.store'), $data);
@@ -72,7 +70,6 @@ class RecipeCrudTest extends TestCase
         $this->assertSame('Test Lemon Pasta', $recipe->title);
         $this->assertSame(['Spaghetti', 'Lemon'], $recipe->ingredients->pluck('name')->all());
         $this->assertSame([1, 2], $recipe->ingredients->pluck('position')->all());
-        $this->assertSame(['Boil the pasta.', 'Add the lemon.'], $recipe->steps->pluck('body')->all());
         $this->assertSame([$tag->id], $recipe->tags->pluck('id')->all());
     }
 

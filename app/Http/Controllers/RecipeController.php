@@ -43,7 +43,6 @@ class RecipeController extends Controller
             'category',
             'tags',
             'ingredients',
-            'steps',
             'images',
             'comments' => fn ($query) => $query->with('user')->latest(),
         ])->loadCount(['ratings', 'favoritedBy'])->loadAvg('ratings', 'score');
@@ -76,7 +75,7 @@ class RecipeController extends Controller
 
     public function edit(Recipe $recipe): View
     {
-        $recipe->load(['ingredients', 'steps', 'tags', 'images']);
+        $recipe->load(['ingredients', 'tags', 'images']);
 
         return view('recipes.edit', ['recipe' => $recipe] + $this->formOptions());
     }

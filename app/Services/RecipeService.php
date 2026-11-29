@@ -6,7 +6,6 @@ namespace App\Services;
 
 use App\Models\Ingredient;
 use App\Models\Recipe;
-use App\Models\RecipeStep;
 use App\Models\User;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -83,12 +82,5 @@ final class RecipeService
             ])->all()
         );
 
-        RecipeStep::query()->where('recipe_id', $recipe->id)->delete();
-        $recipe->steps()->createMany(
-            collect($data['steps'])->values()->map(fn (string $body, int $i): array => [
-                'body' => $body,
-                'position' => $i + 1,
-            ])->all()
-        );
     }
 }

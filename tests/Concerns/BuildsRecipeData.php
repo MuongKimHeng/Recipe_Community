@@ -30,7 +30,6 @@ trait BuildsRecipeData
                 ['name' => 'Spaghetti', 'quantity' => '400', 'unit' => 'g'],
                 ['name' => 'Lemon', 'quantity' => '1', 'unit' => ''],
             ],
-            'steps' => ['Boil the pasta.', 'Add the lemon.'],
         ], $overrides);
     }
 

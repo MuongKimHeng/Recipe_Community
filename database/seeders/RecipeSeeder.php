@@ -10,6 +10,8 @@ use App\Models\Tag;
 use App\Models\User;
 use Database\Seeders\Support\PlaceholderImageGenerator;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 class RecipeSeeder extends Seeder
 {
@@ -48,20 +50,44 @@ class RecipeSeeder extends Seeder
                 ])->all()
             );
 
-            $recipe->steps()->createMany(
-                collect($data['steps'])->map(fn (string $body, int $i): array => [
-                    'body' => $body,
-                    'position' => $i + 1,
-                ])->all()
-            );
-
-            $imageCount = random_int(1, 3);
-            for ($i = 0; $i < $imageCount; $i++) {
-                $recipe->images()->create([
-                    'path' => PlaceholderImageGenerator::make($data['title'], $index + $i),
-                    'position' => $i + 1,
-                ]);
+            foreach ($this->imagePaths($data, $index) as $i => $path) {
+                $recipe->images()->create(['path' => $path, 'position' => $i + 1]);
             }
         }
+    }
+
+    /**
+     * Real photos listed under 'images' are copied to the public disk (a new copy per
+     * recipe, so deleting one recipe never breaks another). Missing or unlisted
+     * images fall back to a generated placeholder.
+     *
+     * @param  array<string, mixed>  $data
+     * @return list<string> paths relative to the public disk
+     */
+    private function imagePaths(array $data, int $index): array
+    {
+        $paths = [];
+
+        foreach ($data['images'] ?? [] as $file) {
+            $source = database_path('seeders/images/'.$file);
+
+            if (! is_file($source)) {
+                continue;
+            }
+
+            $extension = Str::lower(pathinfo($file, PATHINFO_EXTENSION));
+            $path = 'seed/'.Str::uuid()->toString().'.'.$extension;
+            Storage::disk('public')->put($path, (string) file_get_contents($source));
+            $paths[] = $path;
+        }
+
+        if ($paths === []) {
+            $count = random_int(1, 3);
+            for ($i = 0; $i < $count; $i++) {
+                $paths[] = PlaceholderImageGenerator::make($data['title'], $index + $i);
+            }
+        }
+
+        return $paths;
     }
 }

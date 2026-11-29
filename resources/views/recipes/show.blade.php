@@ -106,13 +106,6 @@
 
         <p style="white-space: pre-line">{{ $recipe->description }}</p>
 
-        <h2 class="h4 mt-4">Preparation</h2>
-        <ol class="list-group list-group-numbered mb-4">
-            @foreach ($recipe->steps as $step)
-                <li class="list-group-item" style="white-space: pre-line">{{ $step->body }}</li>
-            @endforeach
-        </ol>
-
         <h2 class="h4" id="comments">Comments ({{ $recipe->comments->count() }})</h2>
 
         @auth

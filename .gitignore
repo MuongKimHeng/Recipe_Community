@@ -1,26 +1,34 @@
-/.phpunit.cache
+/vendor
 /node_modules
-/public/build
-/public/hot
 /public/storage
+/public/hot
+/public/build
 /storage/*.key
 /storage/pail
-/vendor
+/.phpunit.cache
+.phpunit.result.cache
+
+# Environment: never commit real secrets. .env.example IS committed.
 .env
 .env.backup
 .env.production
-.phpactor.json
-.phpunit.result.cache
-Homestead.json
-Homestead.yaml
-npm-debug.log
-yarn-error.log
-/auth.json
-/.fleet
+
+# Databases
+*.sqlite
+*.sqlite-journal
+
+# OS / editor files
+.DS_Store
+Thumbs.db
 /.idea
-/.nova
 /.vscode
+/.fleet
+/.nova
 /.zed
 
-.DS_Store
-*.sqlite
+# Logs and tools
+auth.json
+npm-debug.log
+yarn-error.log
+Homestead.json
+Homestead.yaml
