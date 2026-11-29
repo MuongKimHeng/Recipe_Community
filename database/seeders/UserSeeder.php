@@ -21,6 +21,8 @@ class UserSeeder extends Seeder
             'email' => 'user@example.com',
         ]);
 
-        User::factory()->count(8)->create();
+        foreach (['Sophea', 'Dara', 'Srey Neang', 'Vanna', 'Bopha', 'Chenda', 'Rithy', 'Kunthea'] as $name) {
+            User::factory()->create(['name' => $name]);
+}
     }
 }
