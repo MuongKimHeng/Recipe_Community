@@ -1,66 +1,111 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Recipe Community
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**Student:** [Your Name]
+**Course project:** Topic E - Recipe Community (Laravel 12 capstone)
 
-## About Laravel
+A community web application where visitors browse recipes and registered users publish their own, upload photo galleries, rate, comment and save favorites. Built with Laravel 12, Blade, Bootstrap 5 and vanilla JavaScript `fetch()`.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Features (mapped to the requirements)
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+| Requirement | Where it is implemented |
+|---|---|
+| Registration, login, logout, hashed passwords | `Auth\RegisterController`, `Auth\LoginController`, `hashed` cast on `User` |
+| Roles `admin` / `user` | `users.role` column (default `user`), `User::isAdmin()`; `role` is not mass-assignable |
+| Server-side authorization | `RecipePolicy`, `CommentPolicy`, `auth` and `can:` route middleware; non-owners get 403 |
+| Recipe CRUD (title, description, servings, category, tags, ingredients, steps) | `RecipeController`, `RecipeRequest`, `RecipeService` |
+| Validation of every input incl. arrays | `RecipeRequest` (`ingredients.*.name`, `steps.*`, `tags.*` ...) |
+| Categories (1-N) and dietary tags (N-N) | `categories`, `tags`, `recipe_tag` tables and Eloquent relations |
+| Ratings 1-5, one per user per recipe | `ratings` table `unique(user_id, recipe_id)`, `updateOrCreate` in `RatingController` |
+| Comments with edit/delete by owner or admin | `CommentController`, `CommentPolicy` |
+| Favorites and "My favorites" page | `favorites` pivot, `FavoriteController` |
+| Search and filter (keyword, category, tag, ingredient) | `Recipe::scopeFilter()`, `RecipeFilterRequest`, paginated with query string kept |
+| Multiple image upload, hashed names, validation, cleanup | `RecipeImageService`, `Storage::disk('public')`, rules `image`, `mimes`, `max:2048` |
+| AJAX with `fetch()` returning JSON (rating and favorite) | `public/js/recipe-ajax.js`, `RatingController`, `FavoriteController` |
+| Responsive UI, flash messages, per-field errors | `layouts/app.blade.php`, `partials/flash.blade.php`, `@error` in every form |
+| Migrations, factories, seeders | `database/migrations`, `database/factories`, `database/seeders` |
+| Automated tests | `tests/Feature` (47 tests, SQLite in memory) |
+| Test plan and security self-check | `TESTPLAN.md` |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Tech stack and prerequisites
 
-## Learning Laravel
+- PHP 8.2 or newer (extensions: `pdo_sqlite`, `mbstring`, `fileinfo`; `gd` is optional and used for seed images)
+- Composer
+- SQLite (no server needed)
+- Git
+- Bootstrap 5 is loaded from a CDN, so no Node/Vite build is required
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+## Setup (Windows PowerShell)
 
-You may also try the [Laravel Bootcamp](https://bootcamp.laravel.com), where you will be guided through building a modern Laravel application from scratch.
+```powershell
+git clone <repository-url> recipe-community
+Set-Location recipe-community
+composer install
+Copy-Item .env.example .env
+New-Item database\database.sqlite -ItemType File
+php artisan key:generate
+php artisan migrate --seed
+php artisan storage:link
+php artisan serve
+```
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Open <http://127.0.0.1:8000>. Use exactly this address (not `localhost`) so uploaded image links match `APP_URL`.
 
-## Laravel Sponsors
+Run the tests (they use an in-memory SQLite database and never touch your data):
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+```powershell
+php artisan test
+```
 
-### Premium Partners
+## Demo credentials
 
-- **[Vehikl](https://vehikl.com/)**
-- **[Tighten Co.](https://tighten.co)**
-- **[WebReinvent](https://webreinvent.com/)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel/)**
-- **[Cyber-Duck](https://cyber-duck.co.uk)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Jump24](https://jump24.co.uk)**
-- **[Redberry](https://redberry.international/laravel/)**
-- **[Active Logic](https://activelogic.com)**
-- **[byte5](https://byte5.de)**
-- **[OP.GG](https://op.gg)**
+| Role | Email | Password |
+|---|---|---|
+| Admin | `admin@example.com` | `password` |
+| User | `user@example.com` | `password` |
 
-## Contributing
+The demo user owns the first 5 seeded recipes (handy for showing edit/delete). The database also contains 8 more users, 23 recipes, ratings, comments and favorites.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Project structure
 
-## Code of Conduct
+```
+app/
+  Http/
+    Controllers/        RecipeController, RatingController, FavoriteController,
+                        CommentController, Auth/RegisterController, Auth/LoginController
+    Requests/           RecipeRequest, RecipeFilterRequest, RatingRequest,
+                        CommentRequest, Auth/RegisterRequest, Auth/LoginRequest
+  Models/               User, Recipe, Category, Tag, Ingredient, RecipeStep,
+                        RecipeImage, Rating, Comment
+  Policies/             RecipePolicy, CommentPolicy
+  Services/             RecipeService, RecipeImageService
+database/
+  migrations/           users (+role), categories, tags, recipes, ingredients,
+                        recipe_steps, recipe_images, recipe_tag, ratings, comments, favorites
+  factories/            one factory per model
+  seeders/              Category, Tag, User, Recipe, Interaction, DatabaseSeeder
+public/js/recipe-ajax.js   fetch() rating and favorite toggle
+resources/views/        layouts, partials, auth, recipes, comments, favorites, errors
+routes/web.php          all routes with auth / can middleware
+tests/Feature/          Auth, Catalog, RecipeCrud, RecipeUpload, Rating, Favorite, Comment, Seeder tests
+```
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Demo script (8-12 minutes)
 
-## Security Vulnerabilities
+1. **Intro (1 min).** Topic, stack, and the folder structure above.
+2. **Database (1.5 min).** Open the migrations: foreign keys, `unique(user_id, recipe_id)` on ratings and favorites, cascade deletes. Run `php artisan migrate:fresh --seed`.
+3. **Guest view (1 min).** Browse the grid, open a recipe, show that `/recipes/create` redirects to login.
+4. **Authentication (1 min).** Register a new user, log out, log in. Show the hashed password in the database.
+5. **Recipe CRUD (2 min).** Create a recipe with ingredient rows and steps. Submit invalid data to show per-field errors. Edit and delete.
+6. **Authorization (1 min).** Log in as the demo user, try `/recipes/<other user's id>/edit` (403). Log in as admin and edit any recipe. Point at `RecipePolicy` and `can:update,recipe` in `routes/web.php`.
+7. **Uploads (1 min).** Upload images, remove one on the edit page, try a `.php` file and a 3 MB file.
+8. **Search and filter (1 min).** Combine keyword, category, tag and ingredient; show pagination keeping the filters.
+9. **AJAX (1.5 min).** Rate with stars and toggle a favorite with DevTools Network open (`X-CSRF-TOKEN` header, JSON response). Show the 401 and 403 messages.
+10. **Comments and favorites (0.5 min).** Post, edit, delete a comment; open "My favorites".
+11. **Tests and Git (1 min).** Run `php artisan test`; show `git log --oneline` and the tag `v1.0`.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Security notes
 
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- Eloquent only; no raw SQL concatenation. Search input is passed as bound parameters.
+- All user data is printed with Blade `{{ }}` (escaped). `@csrf` is on every state-changing form; the AJAX requests send `X-CSRF-TOKEN`.
+- Uploaded files get random hashed names and are validated by content type and size.
+- Authorization runs on the server (policies + route middleware); hidden buttons are only convenience.
