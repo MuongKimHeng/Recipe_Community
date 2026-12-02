@@ -37,7 +37,7 @@ A community web application where visitors browse recipes and registered users p
 ## Setup (Windows PowerShell)
 
 ```powershell
-git clone <repository-url> recipe-community
+git clone https://github.com/MuongKimHeng/Recipe_Community.git recipe-community
 Set-Location recipe-community
 composer install
 Copy-Item .env.example .env
