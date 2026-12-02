@@ -1,7 +1,7 @@
 # Recipe Community
 
-**Student:** [Your Name]
-**Course project:** Topic E - Recipe Community (Laravel 12 capstone)
+**Student:** Muong KimHeng 
+**Course project:** Topic E - Recipe Community 
 
 A community web application where visitors browse recipes and registered users publish their own, upload photo galleries, rate, comment and save favorites. Built with Laravel 12, Blade, Bootstrap 5 and vanilla JavaScript `fetch()`.
 
